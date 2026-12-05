@@ -264,6 +264,16 @@ func (m *Model) movePick(step int) tea.Cmd {
 func (m *Model) updatePick(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
+		if m.asking && m.qPicked != nil { // a checkbox question: space and digits tick
+			if msg.String() == "space" {
+				m.toggle(m.pickIndex)
+				return nil
+			}
+			if msg.Text >= "1" && msg.Text <= "9" && len(msg.Text) == 1 {
+				m.toggle(int(msg.Text[0] - '1'))
+				return nil
+			}
+		}
 		switch msg.String() {
 		case "up", "k", "shift+tab":
 			return m.movePick(-1)
@@ -318,6 +328,10 @@ func (m *Model) updatePick(msg tea.Msg) tea.Cmd {
 func (m *Model) clickZone(z zone) tea.Cmd {
 	switch z.kind {
 	case "choice":
+		if m.asking && m.qPicked != nil { // a click ticks; enter or next runs
+			m.toggle(z.index)
+			return m.movePick(z.index - m.pickIndex)
+		}
 		if z.index == m.pickIndex {
 			return m.confirm()
 		}

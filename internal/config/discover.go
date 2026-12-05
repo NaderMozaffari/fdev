@@ -442,7 +442,7 @@ func makeTargets(root string, mk *makefile, fl flavors) ([]Group, map[string]*As
 				continue
 			}
 			if asks[strings.ToLower(v)] == nil {
-				asks[strings.ToLower(v)] = makeAsk(v, mk.tested[v], fl)
+				asks[strings.ToLower(v)] = makeAsk(v, mk.tested[v], mk.multi[v], fl)
 			}
 			t.Ask = append([]string{strings.ToLower(v)}, t.Ask...)
 		}
@@ -550,10 +550,11 @@ var knownStores = map[string][3]string{
 }
 
 // makeAsk is the question for a Makefile variable: leaving it unset, or one
-// of the values the Makefile tests it against.
-func makeAsk(name string, values []string, fl flavors) *Ask {
+// of the values the Makefile tests it against; with multi, any of them (none
+// ticked leaves it unset).
+func makeAsk(name string, values []string, multi bool, fl flavors) *Ask {
 	storeLike := regexp.MustCompile(`(?i)store|market|shop|edition`).MatchString(name)
-	ask := &Ask{Title: humanize(strings.ToLower(name)), Env: name}
+	ask := &Ask{Title: humanize(strings.ToLower(name)), Env: name, Multi: multi}
 	if storeLike {
 		ask.Title = "Store edition"
 	}
@@ -570,7 +571,9 @@ func makeAsk(name string, values []string, fl flavors) *Ask {
 		}
 		return o
 	}
-	ask.Options = append(ask.Options, option(""))
+	if !multi {
+		ask.Options = append(ask.Options, option(""))
+	}
 	for _, v := range values {
 		ask.Options = append(ask.Options, option(v))
 	}
