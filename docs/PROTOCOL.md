@@ -77,6 +77,23 @@ Mask secrets before printing: device logs end up in bug reports and CI
 output. `fdev_log` masks the values of keys like `authorization`, `cookie`,
 `password` and `token` in headers, bodies and URL queries.
 
+## Scripts
+
+Records work in any command fdev runs, not only in apps: a line that starts
+with `⟪fd⟫` is read as a record. fdev sets `FDEV=1` in the environment of
+the commands it runs, and shows a line only once it ends, so a progress
+redrawn with `\r` stays hidden until it finishes. A script that wants a
+live progress there prints a record with an update key instead, e.g. from a
+shell script:
+
+```sh
+if [ -n "${FDEV:-}" ]; then
+  printf '⟪fd⟫{"l":"info","t":"Upload","m":"%s","u":"upload"}\n' "$TEXT"
+else
+  printf '\r\033[K%s' "$TEXT"
+fi
+```
+
 ## Plain lines
 
 Without records, fdev still understands `LEVEL [tag] message` with
