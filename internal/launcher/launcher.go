@@ -1023,7 +1023,10 @@ func commandLine(target string, env map[string]string) string {
 }
 
 func (m *Model) environ(j *job) []string {
-	var env []string
+	// FDEV=1 tells a script it runs in the viewer, which shows a line only
+	// once it ends: it can print update records instead of redrawing a line
+	// with \r (docs/PROTOCOL.md, Scripts).
+	env := []string{"FDEV=1"}
 	for k, v := range m.cfg.Env {
 		env = append(env, k+"="+v)
 	}
