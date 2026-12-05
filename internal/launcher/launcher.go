@@ -132,6 +132,9 @@ type Model struct {
 	qTitle   string
 	qHint    string
 	qChoices []choice
+	// qPicked is what a checkbox question (config.Ask.Multi) has ticked, by
+	// value; nil for any other question.
+	qPicked  map[string]bool
 	logs     *logview.Model
 	ran      job
 	spin     spinner.Model

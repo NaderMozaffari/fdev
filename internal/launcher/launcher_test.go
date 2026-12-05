@@ -187,6 +187,62 @@ func TestPickerSteps(t *testing.T) {
 	}
 }
 
+func TestCheckboxQuestion(t *testing.T) {
+	cfg := load(t, t.TempDir(), `groups:
+  - name: Run
+    targets:
+      - {name: build-upload, run: "true", ask: [builds]}
+asks:
+  builds:
+    title: Builds
+    env: BUILDS
+    multi: true
+    options: [{label: Dev APK, value: dev-apk}, {label: Prod APK, value: prod-apk}, {label: Prod AAB, value: prod-aab}]
+`)
+	st := newState(nil)
+	st.Answers["builds"] = "prod-aab" // ticked from last time
+	m := New(cfg, st, "")
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 40})
+	press(m, "enter")
+	if !m.asking || m.qTitle != "Builds" {
+		t.Fatalf("asking %v %q", m.asking, m.qTitle)
+	}
+	if s := screenText(m); !strings.Contains(s, "☐ Dev APK") || !strings.Contains(s, "☑ Prod AAB") ||
+		!strings.Contains(s, "enter runs with BUILDS=prod-aab") {
+		t.Errorf("checkbox question:\n%s", s)
+	}
+
+	// space ticks the selected one, a digit any; neither answers.
+	press(m, "space", "2", "3")
+	if !m.asking || m.pickedValue() != "dev-apk prod-apk" {
+		t.Fatalf("ticked %q, asking %v", m.pickedValue(), m.asking)
+	}
+	// A click ticks too.
+	y := -1
+	for _, z := range m.zones {
+		if z.kind == "choice" && z.index == 2 {
+			y = z.y0
+		}
+	}
+	m.Update(tea.MouseClickMsg{X: 5, Y: y, Button: tea.MouseLeft})
+	if !m.asking || m.pickedValue() != "dev-apk prod-apk prod-aab" {
+		t.Fatalf("after the click %q, asking %v", m.pickedValue(), m.asking)
+	}
+
+	press(m, "enter")
+	if m.screen != screenLogs || m.ran.env["BUILDS"] != "dev-apk prod-apk prod-aab" || st.Answers["builds"] != "dev-apk prod-apk prod-aab" {
+		t.Fatalf("screen %v ran %v", m.screen, m.ran.env)
+	}
+	m.job = &m.ran
+	if got := m.answerLabel("builds"); got != "Dev APK + Prod APK + Prod AAB" {
+		t.Errorf("answer label %q", got)
+	}
+	m.ran.env["BUILDS"] = ""
+	if got := m.answerLabel("builds"); got != "Default" {
+		t.Errorf("none ticked: label %q", got)
+	}
+}
+
 func TestQuestionsInThePicker(t *testing.T) {
 	cfg := load(t, t.TempDir(), `groups:
   - name: Run
