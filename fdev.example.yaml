@@ -84,3 +84,11 @@ asks:
     options:
       - {label: Google Play, value: ""}
       - {label: App Gallery, value: huawei, desc: needs HMS}
+  builds:
+    title: Builds
+    env: BUILDS
+    multi: true # checkboxes: BUILDS gets the values ticked, space-separated
+    options:
+      - {label: Dev APK, value: dev-apk}
+      - {label: Prod APK, value: prod-apk}
+      - {label: Prod AAB, value: prod-aab}

@@ -171,6 +171,12 @@ dev: ## Run the test app
 باشد، عنوانش *Store edition* می‌شود، و استورهای شناخته‌شده (`bazaar`،
 `myket`، `huawei`، `amazon`، `samsung` و …) اسم و آیکون خودشان را می‌گیرند.
 
+**چند جواب با هم.** متغیری که Makefile با `$(foreach x,$(NAME),...)` (یا
+`$(foreach x,$(or $(NAME),default),...)`) روی آن حلقه می‌زند، به‌صورت فهرست
+چک‌باکس پرسیده می‌شود: space تیک می‌زند و enter اجرا می‌کند. مقدارهای
+تیک‌خورده با فاصله از هم در آن قرار می‌گیرند، و اگر هیچ‌کدام تیک نخورد خالی
+می‌ماند (پیش‌فرض Makefile).
+
 **لاگ‌های ساخت‌یافته‌ی fdev.** fdev موقع اجرای تارگت، `FDEV_DART_DEFINES`
 را برابر `--dart-define=FDEV_LOGS=true` می‌گذارد. `$(FDEV_DART_DEFINES)` را
 در خط‌های `flutter run` بگذارید تا اپی که از [`fdev_log`](../dart/fdev_log)
@@ -224,6 +230,22 @@ dev: ## Run the test app
 fdev می‌پرسد **Store edition**: *Google Play*، *Myket* یا *Cafe Bazaar*، هر
 کدام با آیکونش. برای این کار باید فلیورهای اندرویدی با همین اسم‌ها
 (`devMyket`، `devBazaar`) داشته باشید.
+
+### چند بیلد با هم
+
+```make
+# What to build: any of these, the prod APK when none.
+BUILDS ?=
+BUILD_LIST = $(foreach b,$(or $(BUILDS),prod-apk),$(b))
+CHECK = $(filter dev-apk prod-apk prod-aab,$(BUILDS))
+
+build: ## Build them
+	scripts/build.sh $(BUILD_LIST)
+```
+
+fdev می‌پرسد **Builds** با یک چک‌باکس برای *Dev-apk*، *Prod-apk* و
+*Prod-aab*. `make build BUILDS="dev-apk prod-aab"` بدون fdev همین کار را
+می‌کند.
 
 ### یک ابزار
 

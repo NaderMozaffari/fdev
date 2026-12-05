@@ -336,6 +336,9 @@ type Ask struct {
 	Title   string   `yaml:"title"`
 	Env     string   `yaml:"env"`
 	Options []Option `yaml:"options"`
+	// Multi asks with checkboxes: Env gets the values ticked, space-separated
+	// (BUILDS="dev-apk prod-apk"), and stays unset when none is.
+	Multi bool `yaml:"multi,omitempty"`
 }
 
 type Option struct {

@@ -1,9 +1,11 @@
 package launcher
 
 import (
+	"cmp"
 	"fmt"
 	"image/color"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,7 +30,7 @@ var optionColors = []color.Color{
 // openQuestion shows choices in the picker, from the one with value
 // selected.
 func (m *Model) openQuestion(title, hint string, choices []choice, selected string) tea.Cmd {
-	m.asking, m.qTitle, m.qHint, m.qChoices = true, title, hint, choices
+	m.asking, m.qTitle, m.qHint, m.qChoices, m.qPicked = true, title, hint, choices, nil
 	m.screen, m.pickIndex = screenPick, 0
 	for i, c := range choices {
 		if c.value == selected {
@@ -64,10 +66,62 @@ func (m *Model) askQuestion(name string) tea.Cmd {
 		if answered && o.Value == last {
 			c.meta += " · last time"
 		}
+		if ask.Multi {
+			sets = ask.Env + " gets " + o.Value
+			c.desc, c.meta = cmp.Or(o.Desc, sets), sets
+		}
 		c.facts = [][2]string{{"Sets", sets}, {"For", j.target.Name}, {"Runs", j.target.Run}}
 		choices = append(choices, c)
 	}
-	return m.openQuestion(m.askTitle(name), "for "+j.target.Name, choices, last)
+	if !ask.Multi {
+		return m.openQuestion(m.askTitle(name), "for "+j.target.Name, choices, last)
+	}
+	cmd := m.openQuestion(m.askTitle(name), "", choices, "")
+	m.qPicked = map[string]bool{}
+	for _, v := range strings.Fields(last) {
+		m.qPicked[v] = true
+	}
+	m.showPicked()
+	return cmd
+}
+
+// toggle ticks or unticks a checkbox question's i-th answer.
+func (m *Model) toggle(i int) {
+	if i < len(m.qChoices) {
+		v := m.qChoices[i].value
+		m.qPicked[v] = !m.qPicked[v]
+		m.showPicked()
+	}
+}
+
+// showPicked puts the boxes in a checkbox question's titles (so every
+// launcher look shows them) and what enter sets in its hint.
+func (m *Model) showPicked() {
+	ask := m.cfg.Asks[m.job.asks[0]]
+	for i, o := range ask.Options {
+		box := "☐ "
+		if m.qPicked[o.Value] {
+			box = "☑ "
+		}
+		m.qChoices[i].title = box + o.Label
+	}
+	sets := ask.Env + " unset"
+	if v := m.pickedValue(); v != "" {
+		sets = ask.Env + "=" + v
+	}
+	m.qHint = "for " + m.job.target.Name + " · space ticks, enter runs with " + sets
+}
+
+// pickedValue is what a checkbox question sets: the values ticked, in the
+// options' order, space-separated.
+func (m *Model) pickedValue() string {
+	var vs []string
+	for _, c := range m.qChoices {
+		if m.qPicked[c.value] {
+			vs = append(vs, c.value)
+		}
+	}
+	return strings.Join(vs, " ")
 }
 
 // deviceQuestion lists the devices found, or what to do when there are none.
@@ -157,6 +211,9 @@ func (m *Model) answerChoice(c choice) tea.Cmd {
 	if c.device != nil {
 		return m.answerDevice(*c.device, false)
 	}
+	if m.qPicked != nil {
+		return m.answerAsk(m.pickedValue())
+	}
 	return m.answerAsk(c.value)
 }
 
@@ -180,6 +237,18 @@ func (m *Model) answerLabel(name string) string {
 		return "flutter picks"
 	}
 	ask := m.cfg.Asks[name]
+	if ask.Multi {
+		var labels []string
+		for _, o := range ask.Options {
+			if slices.Contains(strings.Fields(j.env[ask.Env]), o.Value) {
+				labels = append(labels, o.Label)
+			}
+		}
+		if len(labels) == 0 {
+			return "Default"
+		}
+		return strings.Join(labels, " + ")
+	}
 	for _, o := range ask.Options {
 		if o.Value == j.env[ask.Env] {
 			return o.Label

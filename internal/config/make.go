@@ -16,8 +16,11 @@ type makefile struct {
 	// tested is the values a variable is compared to, by $(filter v,$(V))
 	// or ifeq ($(V),v): the answers it takes.
 	tested map[string][]string
-	rules  []makeRule
-	help   map[string]string // from `make help`'s echo lines
+	// multi is the variables the Makefile loops over with $(foreach x,$(V),...)
+	// (or $(foreach x,$(or $(V),default),...)): they take several answers.
+	multi map[string]bool
+	rules []makeRule
+	help  map[string]string // from `make help`'s echo lines
 }
 
 type makeRule struct {
@@ -31,12 +34,13 @@ var (
 	makeHelp    = regexp.MustCompile(`^@?echo\s+["']\s{1,4}([A-Za-z0-9][A-Za-z0-9_.-]*)\s{2,}(.+?)["']\s*$`)
 	makeFilter  = regexp.MustCompile(`\$\(filter\s+([^,()$]+),\s*\$[({]([A-Za-z_][A-Za-z0-9_]*)[)}]\s*\)`)
 	makeIfeq    = regexp.MustCompile(`if(?:n)?eq\s*\(\s*\$[({]([A-Za-z_][A-Za-z0-9_]*)[)}]\s*,\s*([^)$]+)\)`)
+	makeForeach = regexp.MustCompile(`\$\(foreach\s+[A-Za-z_][A-Za-z0-9_]*\s*,\s*(?:\$\(or\s+)?\$[({]([A-Za-z_][A-Za-z0-9_]*)[)}]`)
 	makeVarRef  = regexp.MustCompile(`\$[({]([A-Za-z_][A-Za-z0-9_]*)[)}]`)
 	makeDoubleH = regexp.MustCompile(`##\s*(.+)$`)
 )
 
 func parseMakefile(text string) *makefile {
-	mk := &makefile{vars: map[string]string{}, optional: map[string]bool{}, tested: map[string][]string{}, help: map[string]string{}}
+	mk := &makefile{vars: map[string]string{}, optional: map[string]bool{}, tested: map[string][]string{}, multi: map[string]bool{}, help: map[string]string{}}
 	// Join continued lines first.
 	var lines []string
 	cur := ""
@@ -60,6 +64,9 @@ func parseMakefile(text string) *makefile {
 	}
 	for _, m := range makeIfeq.FindAllStringSubmatch(text, -1) {
 		addTested(m[1], m[2])
+	}
+	for _, m := range makeForeach.FindAllStringSubmatch(text, -1) {
+		mk.multi[m[1]] = true
 	}
 
 	var rule *makeRule

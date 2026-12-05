@@ -201,6 +201,26 @@ func TestMakeExpand(t *testing.T) {
 	}
 }
 
+func TestMakeMultiAsk(t *testing.T) {
+	mk := parseMakefile("BUILDS ?=\nSTORE ?=\n" +
+		"LIST = $(foreach b,$(or $(BUILDS),prod-apk),$(b))\n" +
+		"CHECK = $(filter dev-apk prod-apk prod-aab,$(BUILDS)) $(filter myket,$(STORE))\n")
+	if !mk.multi["BUILDS"] || mk.multi["STORE"] {
+		t.Fatalf("multi %v", mk.multi)
+	}
+	ask := makeAsk("BUILDS", mk.tested["BUILDS"], true, flavors{})
+	var values []string
+	for _, o := range ask.Options {
+		values = append(values, o.Value)
+	}
+	if !ask.Multi || strings.Join(values, " ") != "dev-apk prod-apk prod-aab" {
+		t.Errorf("multi ask %v %q: a checkbox list has no Default answer", ask.Multi, values)
+	}
+	if store := makeAsk("STORE", mk.tested["STORE"], false, flavors{}); store.Multi || store.Options[0].Value != "" {
+		t.Errorf("store ask %+v", store)
+	}
+}
+
 func TestConfigFile(t *testing.T) {
 	root := t.TempDir()
 	yaml := `title: Demo

@@ -161,6 +161,11 @@ with `$(filter value,$(NAME))` or `ifeq ($(NAME),value)`, plus *Default*
 titled *Store edition*, and well-known stores (`bazaar`, `myket`, `huawei`,
 `amazon`, `samsung`, …) get their names and icons.
 
+**Several answers at once.** A variable the Makefile loops over with
+`$(foreach x,$(NAME),...)` (or `$(foreach x,$(or $(NAME),default),...)`) is
+asked as a checkbox list: space ticks, enter runs. It gets the values ticked,
+space-separated, and stays unset (the Makefile's default) when none is.
+
 **fdev's structured logs.** fdev sets `FDEV_DART_DEFINES` to
 `--dart-define=FDEV_LOGS=true` when it runs a target. Put
 `$(FDEV_DART_DEFINES)` in your `flutter run` lines so an app using
@@ -210,6 +215,21 @@ dev: ## Run the test app
 fdev asks **Store edition**: *Google Play*, *Myket* or *Cafe Bazaar*, each
 with its icon. This needs Android flavors with those names (`devMyket`,
 `devBazaar`).
+
+### Several builds at once
+
+```make
+# What to build: any of these, the prod APK when none.
+BUILDS ?=
+BUILD_LIST = $(foreach b,$(or $(BUILDS),prod-apk),$(b))
+CHECK = $(filter dev-apk prod-apk prod-aab,$(BUILDS))
+
+build: ## Build them
+	scripts/build.sh $(BUILD_LIST)
+```
+
+fdev asks **Builds** with a box for *Dev-apk*, *Prod-apk* and *Prod-aab*;
+`make build BUILDS="dev-apk prod-aab"` does the same without fdev.
 
 ### A tool
 
