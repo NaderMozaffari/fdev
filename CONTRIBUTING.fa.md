@@ -59,6 +59,11 @@ git checkout beta
 
 ## ۳. ساختن و اجرا کردن
 
+`make` دستورهای این راهنما را به شکل کوتاه فهرست می‌کند: `make demo`،
+`make check`، `make install` و … اگر fdev را داخل کلون اجرا کنید، همان‌ها
+را در منو می‌بینید. شکل کامل هر کدام، برای سیستمی که `make` ندارد، پایین
+آمده است.
+
 برنامه را در ریشه‌ی پروژه بسازید (فایل `fdev` در `.gitignore` است و
 کامیت نمی‌شود):
 
@@ -195,7 +200,7 @@ go build -ldflags "-X main.version=v0.2.0-beta.1" -o fdev .
 
 CI همین دستورها را روی هر push و هر pull request اجرا می‌کند
 ([.github/workflows/ci.yml](.github/workflows/ci.yml)). قبل از push خودتان
-اجرایشان کنید:
+اجرایشان کنید، همه با هم با `make check` یا یکی‌یکی:
 
 ```sh
 go vet ./...

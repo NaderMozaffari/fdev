@@ -6,6 +6,8 @@ fdev is a terminal launcher and log viewer for Flutter projects, written in Go w
 
 ## Commands
 
+`make` lists short forms of these (`make check` is all of CI). Add new developer commands to the `Makefile`, with a line in its `help`.
+
 ```sh
 go build -o fdev .                      # binary in repo root (gitignored)
 go vet ./... && go test ./...           # what CI runs (ubuntu + macOS)

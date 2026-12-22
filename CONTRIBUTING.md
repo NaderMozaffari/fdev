@@ -53,6 +53,10 @@ git checkout beta
 
 ## 3. Build and run it
 
+`make` lists the commands in this guide as short ones: `make demo`,
+`make check`, `make install`, … Running fdev in the clone shows them as a
+menu. Each is spelled out below, for a machine without `make`.
+
 Build the binary in the repo root (it's in `.gitignore`, so it won't be
 committed):
 
@@ -182,7 +186,8 @@ What fdev does depends on the folder you run it in. To try each case:
 ## 4. Run the checks
 
 CI runs the same commands on every push and pull request
-([.github/workflows/ci.yml](.github/workflows/ci.yml)). Run them before you push:
+([.github/workflows/ci.yml](.github/workflows/ci.yml)). Run them before you push,
+all at once with `make check`, or one by one:
 
 ```sh
 go vet ./...
